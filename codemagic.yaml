@@ -18,7 +18,7 @@ workflows:
         script: |
           set -e
           xcodebuild -project Kaimen.xcodeproj -scheme Kaimen \
-            -configuration Release -sdk iphoneos \
+            -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             build
