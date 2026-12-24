@@ -1,0 +1,36 @@
+workflows:
+  ios-ipa:
+    name: Kaimen watch IPA unsigned
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Unzip source if needed
+        script: |
+          if [ -f kaimen-watch-source.zip ]; then unzip -o kaimen-watch-source.zip; fi
+          ls -la
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate project
+        script: xcodegen generate
+      - name: Build unsigned app (iPhone + embedded Watch app)
+        script: |
+          set -e
+          xcodebuild -project Kaimen.xcodeproj -scheme Kaimen \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          APP=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "APP=$APP"
+          ls "$APP/Watch" || echo "WARNING: no embedded Watch app"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa && zip -qry ../kaimen-watch-unsigned.ipa Payload
+          ls -lh ../kaimen-watch-unsigned.ipa
+    artifacts:
+      - build/kaimen-watch-unsigned.ipa
